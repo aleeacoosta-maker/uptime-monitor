@@ -1,0 +1,45 @@
+services:
+  uptime-monitor:
+    build: .
+    image: uptime-monitor:latest
+    container_name: uptime-monitor
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # config.yaml is mounted read-only: edit the services there, not from the dashboard.
+      UPTIME_API_READ_ONLY: "true"
+    # Published on the host's loopback only. Put a reverse proxy (TLS + auth) in front
+    # before exposing the dashboard to a network.
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./config.yaml:/app/config/config.yaml:ro
+      - uptime-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 20s
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import sys, urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=4).status == 200 else 1)"
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  uptime-data:

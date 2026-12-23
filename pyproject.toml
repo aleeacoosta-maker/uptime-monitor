@@ -1,0 +1,97 @@
+[project]
+name = "uptime-monitor"
+dynamic = ["version"]
+description = "Uptime monitor with alerts, API and dashboard, and a PhoneBox plugin that shows it on an old phone."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+keywords = ["monitoring", "uptime", "fastapi", "asyncio", "sqlite"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Framework :: AsyncIO",
+    "Framework :: FastAPI",
+    "Intended Audience :: System Administrators",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: System :: Monitoring",
+    "Typing :: Typed",
+]
+dependencies = [
+    "fastapi>=0.115",
+    "httpx>=0.28",
+    "pydantic>=2.10",
+    "pydantic-settings>=2.7",
+    "python-dotenv>=1.0",
+    "pyyaml>=6.0.2",
+    "rich>=13.9",
+    "uvicorn>=0.32",
+]
+
+[project.scripts]
+uptime-monitor = "uptime_monitor.cli:main"
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.18",  # required by starlette.testclient (FastAPI TestClient)
+    "mypy>=1.14",
+    "pytest>=8.3",
+    "pytest-asyncio>=0.25",
+    "respx>=0.22",
+    "ruff>=0.9",
+    "types-pyyaml>=6.0",
+]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "src/uptime_monitor/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/uptime_monitor"]
+
+# ---------------------------------------------------------------- ruff
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F", "I", "N", "UP", "B", "A", "C4", "DTZ", "T20", "PT", "RET",
+    "SIM", "PTH", "PIE", "ASYNC", "S", "RUF", "PERF", "TID", "PGH",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106"]
+# The module name is part of the public layout (notifications/email.py); imports are absolute.
+"src/uptime_monitor/notifications/email.py" = ["A005"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["uptime_monitor"]
+
+# ---------------------------------------------------------------- mypy
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["src", "tests", "scripts"]
+mypy_path = "src"
+warn_unreachable = true
+plugins = ["pydantic.mypy"]
+
+[tool.pydantic-mypy]
+init_forbid_extra = true
+init_typed = true
+warn_required_dynamic_aliases = true
+
+# ---------------------------------------------------------------- pytest
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = ["-ra", "--strict-markers", "--strict-config"]
+filterwarnings = ["error"]

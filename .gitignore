@@ -1,0 +1,48 @@
+# ---------------------------------------------------------------- secrets & local config
+.env
+.env.*
+!.env.example
+config.yaml
+!config.example.yaml
+
+# ---------------------------------------------------------------- runtime data
+data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite3
+
+# ---------------------------------------------------------------- Python
+__pycache__/
+*.py[cod]
+*.so
+*.egg-info/
+.eggs/
+build/
+dist/
+wheels/
+pip-wheel-metadata/
+
+# ---------------------------------------------------------------- virtual environments
+.venv/
+venv/
+env/
+
+# ---------------------------------------------------------------- tooling caches & reports
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.tox/
+.nox/
+
+# ---------------------------------------------------------------- editors & OS
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db

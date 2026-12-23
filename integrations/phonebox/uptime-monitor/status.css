@@ -1,0 +1,208 @@
+/* Plain CSS on purpose: the PhoneBox panel runs on WebViews as old as Chromium 80
+   (no flex gap, no inset, no color-mix, no container queries). Sizes are in em: status.js sets
+   the font size of the body from the size of the widget. */
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; margin: 0; overflow: hidden; background: transparent; }
+
+body {
+  font-family: Roboto, "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+
+[hidden] { display: none !important; }
+
+.app {
+  --text: #eef2f6;
+  --muted: rgba(238, 242, 246, 0.64);
+  --faint: rgba(238, 242, 246, 0.4);
+  --row: rgba(255, 255, 255, 0.05);
+  --up: #34d399;
+  --down: #fb7185;
+  --down-bg: rgba(251, 113, 133, 0.14);
+  --unknown: #94a3b8;
+  --warn: #fbbf24;
+  --warn-bg: rgba(251, 191, 36, 0.12);
+  --state: var(--unknown);
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 0.75em 0.85em 0.6em;
+  color: var(--text);
+}
+
+.app.theme-light {
+  --text: #111827;
+  --muted: rgba(17, 24, 39, 0.64);
+  --faint: rgba(17, 24, 39, 0.42);
+  --row: rgba(17, 24, 39, 0.05);
+  --up: #059669;
+  --down: #e11d48;
+  --down-bg: rgba(225, 29, 72, 0.1);
+  --unknown: #64748b;
+  --warn: #b45309;
+  --warn-bg: rgba(217, 119, 6, 0.12);
+}
+
+.status-up { --state: var(--up); }
+.status-warn { --state: var(--warn); }
+.status-down { --state: var(--down); }
+/* Declared last so they win over the status colours. */
+.is-waiting, .is-stale { --state: var(--unknown); }
+
+/* ---------- Header ---------- */
+
+.head { display: flex; align-items: center; flex: none; }
+
+.dot {
+  flex: none;
+  width: 0.8em;
+  height: 0.8em;
+  margin-right: 0.65em;
+  border-radius: 50%;
+  background: var(--state);
+  box-shadow: 0 0 0.7em var(--state);
+}
+
+.status-down:not(.is-stale) .dot { animation: pulse 1.2s ease-in-out infinite; }
+
+.head__text { flex: 1; min-width: 0; }
+
+.title {
+  overflow: hidden;
+  font-size: 1.3em;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.status-down:not(.is-stale) .title { color: var(--down); }
+.status-warn:not(.is-stale) .title { color: var(--warn); }
+
+.subtitle {
+  overflow: hidden;
+  margin-top: 0.1em;
+  font-size: 0.82em;
+  color: var(--muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.count {
+  flex: none;
+  margin-left: 0.6em;
+  font-size: 1.05em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+/* ---------- Rows ---------- */
+
+/* position: relative makes the list the offsetParent of its rows (status.js measures them). */
+.list {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 0.55em 0 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  padding: 0.38em 0.55em;
+  border-radius: 0.55em;
+  background: var(--row);
+}
+
+.row + .row { margin-top: 0.3em; }
+
+.row--down { background: var(--down-bg); }
+
+.row__dot {
+  flex: none;
+  width: 0.5em;
+  height: 0.5em;
+  margin-right: 0.55em;
+  border-radius: 50%;
+  background: var(--unknown);
+}
+
+.row--up .row__dot { background: var(--up); }
+.row--down .row__dot { background: var(--down); }
+
+.row__main { flex: 1; min-width: 0; }
+
+.row__name, .row__reason, .row__detail { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.row__name { font-size: 0.92em; font-weight: 600; }
+.row__reason { margin-top: 0.05em; font-size: 0.74em; color: var(--down); opacity: 0.9; }
+.row__detail { margin-top: 0.05em; font-size: 0.74em; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* Machines (resources from Glances): amber while a limit is exceeded. */
+.row--warn { background: var(--warn-bg); }
+.row--warn .row__dot { background: var(--warn); }
+.row--warn .row__reason, .row--warn .row__primary { color: var(--warn); }
+
+.row__meta { flex: none; margin-left: 0.6em; text-align: right; font-variant-numeric: tabular-nums; }
+.row__primary { font-size: 0.86em; font-weight: 600; white-space: nowrap; }
+.row--down .row__primary { color: var(--down); }
+.row__secondary { font-size: 0.7em; color: var(--faint); white-space: nowrap; }
+
+.empty {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5em;
+  text-align: center;
+  font-size: 0.86em;
+  color: var(--muted);
+}
+
+/* ---------- Footer ---------- */
+
+.foot {
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  margin-top: 0.45em;
+  font-size: 0.72em;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.is-stale .foot { color: var(--down); }
+
+/* ---------- Right-to-left languages (Arabic, Persian) ---------- */
+
+/* Each text takes the direction of its own words: "2 down" stays "2 down" in an RTL panel, and a
+   name in Arabic reads right to left in an LTR one. */
+.title, .subtitle, .row__name, .row__reason, .row__detail, .empty, .foot span { unicode-bidi: plaintext; }
+
+[dir="rtl"] .dot { margin-right: 0; margin-left: 0.65em; }
+[dir="rtl"] .count { margin-left: 0; margin-right: 0.6em; }
+[dir="rtl"] .row__dot { margin-right: 0; margin-left: 0.55em; }
+[dir="rtl"] .row__meta { margin-left: 0; margin-right: 0.6em; text-align: left; }
+
+/* ---------- Small widgets ---------- */
+
+.is-narrow .row__secondary, .is-narrow .count { display: none; }
+.is-tiny .list, .is-tiny .foot, .is-tiny .empty { display: none !important; }
+.is-tiny { justify-content: center; }
+
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 0.2em var(--state); }
+  50% { box-shadow: 0 0 1.1em var(--state); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot { animation: none !important; }
+}

@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Uptime Monitor</title>
+  <link id="favicon" rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%238b90a0'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/theme.js"></script>
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <div class="backdrop" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="topbar__inner container">
+      <a class="brand" href="/" aria-label="Uptime Monitor, inicio">
+        <span class="brand__mark" aria-hidden="true"></span>
+        <span class="brand__name">uptime<b>monitor</b></span>
+      </a>
+      <div class="topbar__actions">
+        <span id="live" class="live"><span class="live__dot" aria-hidden="true"></span><span id="updated">Conectando…</span></span>
+        <button id="theme-toggle" class="icon-btn" type="button" aria-label="Cambiar entre tema claro y oscuro" title="Cambiar tema">
+          <svg class="icon icon--sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+          <svg class="icon icon--moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+        </button>
+        <button id="refresh" class="icon-btn" type="button" aria-label="Actualizar ahora" title="Actualizar ahora">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 3v6h-6"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="progress" aria-hidden="true"><span id="progress"></span></div>
+  </header>
+
+  <main class="container">
+    <section id="hero" class="hero hero--unknown" aria-live="polite">
+      <div class="hero__status">
+        <span class="orb" aria-hidden="true"><span class="orb__core"></span></span>
+        <div>
+          <p class="eyebrow">Estado del sistema</p>
+          <h1 id="hero-title">Conectando…</h1>
+          <p id="hero-detail" class="muted">Cargando los primeros datos</p>
+        </div>
+      </div>
+      <div class="ring" role="img" aria-label="Uptime medio en las últimas 24 horas">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="ring__track" cx="60" cy="60" r="52" pathLength="100"/>
+          <circle id="ring-value" class="ring__value" cx="60" cy="60" r="52" pathLength="100"/>
+        </svg>
+        <div class="ring__label"><strong id="ring-text">—</strong><span>uptime 24 h</span></div>
+      </div>
+    </section>
+
+    <section class="kpis" aria-label="Resumen">
+      <div class="kpi"><span class="kpi__label">Servicios</span><strong id="kpi-total" class="kpi__value">—</strong></div>
+      <div class="kpi kpi--up"><span class="kpi__label">Operativos</span><strong id="kpi-up" class="kpi__value">—</strong></div>
+      <div class="kpi kpi--down"><span class="kpi__label">Caídos</span><strong id="kpi-down" class="kpi__value">—</strong></div>
+      <div class="kpi"><span class="kpi__label">Latencia media 24 h</span><strong id="kpi-latency" class="kpi__value">—</strong></div>
+    </section>
+
+    <section id="hosts-section" aria-labelledby="hosts-heading" hidden>
+      <div class="section-head">
+        <h2 id="hosts-heading">Equipos</h2>
+        <span id="host-alert-count" class="badge badge--warn" hidden></span>
+      </div>
+      <div id="hosts" class="grid grid--hosts"></div>
+    </section>
+
+    <section aria-labelledby="services-heading">
+      <div class="section-head">
+        <h2 id="services-heading">Servicios</h2>
+        <div class="toolbar">
+          <label class="search">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input id="search" type="search" placeholder="Buscar servicio…" autocomplete="off" aria-label="Buscar servicio">
+            <kbd aria-hidden="true">/</kbd>
+          </label>
+          <div class="segmented" role="group" aria-label="Filtrar por estado">
+            <button type="button" data-filter="all" aria-pressed="true">Todos <span class="count" data-count="all">0</span></button>
+            <button type="button" data-filter="up" aria-pressed="false">Operativos <span class="count" data-count="up">0</span></button>
+            <button type="button" data-filter="down" aria-pressed="false">Caídos <span class="count" data-count="down">0</span></button>
+          </div>
+        </div>
+      </div>
+      <div id="services" class="grid">
+        <div class="card card--skeleton" aria-hidden="true"></div>
+        <div class="card card--skeleton" aria-hidden="true"></div>
+        <div class="card card--skeleton" aria-hidden="true"></div>
+        <div id="add-service" class="card card--add" hidden>
+          <button id="add-open" class="add__open" type="button" aria-expanded="false" aria-controls="add-form">
+            <span class="add__plus" aria-hidden="true">+</span>
+            <span class="add__label">Añadir enlace</span>
+          </button>
+          <form id="add-form" class="add__form" hidden novalidate>
+            <h3>Nuevo enlace</h3>
+            <label class="field">
+              <span>Dirección web</span>
+              <input id="add-url" name="url" type="text" inputmode="url" placeholder="ejemplo.com" autocomplete="off" spellcheck="false" maxlength="2083" required>
+            </label>
+            <label class="field">
+              <span>Nombre <em>(opcional)</em></span>
+              <input id="add-name" name="name" type="text" placeholder="Se toma de la dirección" autocomplete="off" maxlength="64">
+            </label>
+            <p id="add-error" class="add__error" role="alert" hidden></p>
+            <div class="add__actions">
+              <button id="add-cancel" class="btn" type="button">Cancelar</button>
+              <button id="add-submit" class="btn btn--primary" type="submit">Añadir</button>
+            </div>
+          </form>
+        </div>
+      </div>
+      <p id="no-results" class="empty" hidden>Ningún servicio coincide con el filtro.</p>
+    </section>
+
+    <section aria-labelledby="incidents-heading">
+      <div class="section-head">
+        <h2 id="incidents-heading">Incidentes recientes</h2>
+        <span id="incident-count" class="badge" hidden></span>
+      </div>
+      <ol id="incidents" class="timeline"></ol>
+      <div id="no-incidents" class="empty-state" hidden>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>
+        <p>Sin incidentes registrados. Todo tranquilo.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer container">
+    <span>uptime-monitor</span>
+    <nav aria-label="Enlaces">
+      <a href="/docs">API</a>
+      <a href="/metrics">Métricas</a>
+      <a href="/health">Health</a>
+    </nav>
+  </footer>
+
+  <div id="toast" class="toast" role="alert" hidden></div>
+  <div id="tooltip" class="tooltip" aria-hidden="true" hidden></div>
+
+  <svg class="svg-defs" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="spark-up" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" class="stop stop--up"/>
+        <stop offset="1" class="stop stop--up stop--end"/>
+      </linearGradient>
+      <linearGradient id="spark-down" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" class="stop stop--down"/>
+        <stop offset="1" class="stop stop--down stop--end"/>
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <template id="service-card">
+    <article class="card">
+      <header class="card__head">
+        <span class="status-dot" aria-hidden="true"></span>
+        <div class="card__title">
+          <h3 data-field="name"></h3>
+          <a class="card__url" data-field="url" target="_blank" rel="noopener noreferrer"></a>
+        </div>
+        <span class="pill" data-field="pill"></span>
+        <button class="card__delete" type="button" data-action="delete" data-field="delete" hidden>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>
+        </button>
+      </header>
+      <div class="card__main">
+        <div class="headline">
+          <strong data-field="uptime-24h"></strong>
+          <span>uptime 24 h</span>
+        </div>
+        <div class="spark-wrap">
+          <div class="spark-box" data-field="spark"></div>
+          <span class="spark-caption">últimos checks</span>
+        </div>
+      </div>
+      <dl class="stats">
+        <div><dt>Latencia</dt><dd data-field="latency-last"></dd></div>
+        <div><dt>Media · p95</dt><dd data-field="latency-avg"></dd></div>
+        <div><dt>7 d · 30 d</dt><dd data-field="uptime-long"></dd></div>
+        <div><dt>SSL</dt><dd data-field="ssl"></dd></div>
+      </dl>
+      <div class="bars" data-field="bars" role="img" aria-label="Uptime por hora en las últimas 24 horas"></div>
+      <div class="bars__legend"><span>hace 24 h</span><span>ahora</span></div>
+      <p class="card__error" data-field="error" hidden></p>
+      <footer class="card__foot">
+        <span data-field="checked"></span>
+        <span data-field="http"></span>
+      </footer>
+    </article>
+  </template>
+
+  <template id="host-card">
+    <article class="card host">
+      <header class="card__head">
+        <span class="status-dot" aria-hidden="true"></span>
+        <div class="card__title">
+          <h3 data-field="name"></h3>
+          <span class="card__url" data-field="system"></span>
+        </div>
+        <span class="pill" data-field="pill"></span>
+      </header>
+      <div class="meters">
+        <div class="meter" data-meter="cpu">
+          <span class="meter__label">CPU</span>
+          <span class="meter__track" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Uso de CPU"><span class="meter__fill"></span></span>
+          <strong class="meter__value"></strong>
+          <span class="meter__detail"></span>
+        </div>
+        <div class="meter" data-meter="memory">
+          <span class="meter__label">RAM</span>
+          <span class="meter__track" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Uso de RAM"><span class="meter__fill"></span></span>
+          <strong class="meter__value"></strong>
+          <span class="meter__detail"></span>
+        </div>
+        <div class="meter" data-meter="temperature">
+          <span class="meter__label">Temp.</span>
+          <span class="meter__track" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Temperatura"><span class="meter__fill"></span></span>
+          <strong class="meter__value"></strong>
+          <span class="meter__detail"></span>
+        </div>
+      </div>
+      <div class="host__section">
+        <h4>Discos</h4>
+        <ul class="meters" data-field="disks"></ul>
+      </div>
+      <div class="host__section">
+        <div class="usage__head">
+          <h4>Últimas 24 h</h4>
+          <span class="legend"><i class="legend__swatch legend__swatch--cpu"></i>CPU<i class="legend__swatch legend__swatch--memory"></i>RAM</span>
+        </div>
+        <div class="usage" data-field="chart"></div>
+      </div>
+      <ul class="host__alerts" data-field="alerts" hidden></ul>
+      <p class="card__error" data-field="error" hidden></p>
+      <footer class="card__foot">
+        <span data-field="sampled"></span>
+        <span data-field="uptime"></span>
+      </footer>
+    </article>
+  </template>
+
+  <template id="incident-item">
+    <li class="incident">
+      <span class="incident__dot" aria-hidden="true"></span>
+      <div class="incident__body">
+        <div class="incident__top">
+          <strong data-field="service"></strong>
+          <span class="tag" data-field="state"></span>
+          <span class="incident__duration" data-field="duration"></span>
+        </div>
+        <p class="incident__reason" data-field="reason"></p>
+        <p class="incident__time" data-field="time"></p>
+      </div>
+    </li>
+  </template>
+</body>
+</html>

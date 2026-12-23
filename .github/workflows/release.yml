@@ -1,0 +1,52 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Check, build and publish the plugin
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+
+      - name: Checks
+        run: |
+          uv sync --locked
+          uv run ruff check .
+          uv run mypy
+          uv run pytest
+
+      - name: The tag matches the version
+        run: test "v$(uv run python -c 'import uptime_monitor; print(uptime_monitor.__version__)')" = "$GITHUB_REF_NAME"
+
+      - name: Build the plugin
+        run: |
+          python scripts/build_phonebox_plugin.py
+          cd dist && sha256sum phonebox-uptime-monitor-*.zip > SHA256SUMS.txt
+
+      - name: Release notes from the changelog
+        run: |
+          awk -v v="${GITHUB_REF_NAME#v}" '
+            index($0, "## [" v "]") == 1 { on = 1; next }
+            on && /^## \[/ { exit }
+            on { print }
+          ' CHANGELOG.md > notes.md
+          test -s notes.md
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Uptime Monitor $GITHUB_REF_NAME"
+          --notes-file notes.md dist/phonebox-uptime-monitor-*.zip dist/SHA256SUMS.txt

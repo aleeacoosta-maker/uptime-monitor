@@ -1,0 +1,55 @@
+{
+  "api": 1,
+  "id": "uptime-monitor",
+  "name": "Uptime Monitor",
+  "description": "Live status from uptime-monitor: what is down, since when and why, 24 h uptime and latency, plus CPU, RAM, disk and temperature of your machines (Glances).",
+  "version": "0.3.0",
+  "author": "uptime-monitor contributors",
+  "license": "MIT",
+  "homepage": "https://github.com/aleeacoosta-maker/uptime-monitor",
+  "icon": "icon.svg",
+  "reads": { "push": ["uptime-monitor", "uptime-monitor.*"], "state": [] },
+  "locales": ["en", "es", "de", "fr", "it", "pt"],
+  "widgets": [
+    {
+      "id": "status",
+      "name": "Uptime Monitor",
+      "desc": "Services and machines: outages, 24 h uptime, latency, CPU, RAM and disk.",
+      "html": "status.html",
+      "css": ["status.css"],
+      "js": ["status.js"],
+      "w": 4,
+      "h": 3,
+      "minW": 2,
+      "minH": 1,
+      "options": [
+        {
+          "key": "key",
+          "label": "Push key (PHONEBOX_KEY of uptime-monitor: uptime-monitor or uptime-monitor.<name>)",
+          "type": "text",
+          "default": "uptime-monitor"
+        },
+        {
+          "key": "show",
+          "label": "Show",
+          "type": "select",
+          "default": "all",
+          "choices": [["all", "Services and machines"], ["services", "Only services"], ["hosts", "Only machines"]]
+        },
+        {
+          "key": "showUp",
+          "label": "Also list what works",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "key": "theme",
+          "label": "Colours",
+          "type": "select",
+          "default": "auto",
+          "choices": [["auto", "Like the panel"], ["dark", "For a dark panel"], ["light", "For a light panel"]]
+        }
+      ]
+    }
+  ]
+}

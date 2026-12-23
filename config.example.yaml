@@ -1,0 +1,66 @@
+# =============================================================================
+#  uptime-monitor · configuración de ejemplo
+#  Copia este archivo a config.yaml y ajústalo:   cp config.example.yaml config.yaml
+#  Valídalo antes de desplegar:                   uptime-monitor validate-config
+#
+#  Aquí solo va QUÉ se monitoriza. Los secretos (webhooks, tokens, SMTP) van en .env.
+# =============================================================================
+
+# Comportamiento global del monitor.
+monitor:
+  concurrency: 10               # peticiones HTTP simultáneas como máximo (asyncio.Semaphore)
+  retention_days: 90            # días que se guardan los checks (el uptime 30d necesita >= 30)
+  host_retention_days: 7        # días que se guardan las lecturas de los equipos (hosts)
+  ssl_alert_cooldown_hours: 24  # como mucho una alerta de SSL por servicio en esta ventana
+  # user_agent: "uptime-monitor/0.3.0"   # User-Agent de las peticiones salientes
+
+# Valores por defecto que heredan todos los servicios (cada servicio puede sobrescribirlos).
+defaults:
+  interval_seconds: 60          # cada cuánto se comprueba el servicio (mínimo 5)
+  timeout_seconds: 10           # timeout total de cada intento (nunca infinito)
+  retries: 2                    # reintentos dentro de un check, con backoff exponencial
+  backoff_base_seconds: 0.5     # espera antes del 1.er reintento; se duplica en cada intento
+  failure_threshold: 1          # checks fallidos consecutivos (tras reintentos) para marcar DOWN
+  recovery_threshold: 1         # checks correctos consecutivos para volver a UP
+  expected_status: [200]        # códigos HTTP considerados correctos
+  follow_redirects: true
+  ssl_expiry_warning_days: 14   # alerta si el certificado expira en menos de N días (0 = off)
+
+# Servicios a monitorizar. `name` es único y aparece en alertas, API y métricas.
+services:
+  - name: example
+    url: https://example.com
+    keyword: "Example Domain"   # opcional: el cuerpo de la respuesta debe contenerlo
+
+  - name: github
+    url: https://github.com
+    method: HEAD                # HEAD no descarga el cuerpo (incompatible con `keyword`)
+    interval_seconds: 120
+
+  - name: httpbin-api
+    url: https://httpbin.org/status/204
+    expected_status: [200, 204]
+    timeout_seconds: 5
+    failure_threshold: 2        # tolera un fallo aislado antes de alertar
+    headers:
+      Accept: application/json
+
+# Equipos de tu red (ZimaBlade, NAS, Raspberry Pi…): CPU, RAM, temperatura y discos leídos de
+# Glances (https://github.com/nicolargo/glances), que en ZimaOS/CasaOS está en la tienda de apps.
+# Quita los # para activarlo. `name` no puede repetir el de un servicio.
+# hosts:
+#   - name: zimablade
+#     url: http://192.168.1.50:61208   # IP del equipo y puerto de Glances
+#     interval_seconds: 30             # cada cuánto se lee (mínimo 5)
+#     timeout_seconds: 5               # límite de toda la lectura (nunca infinito)
+#     failure_threshold: 2             # lecturas fallidas seguidas para avisar de que no responde
+#     # Si Glances pide contraseña (glances -w --password): el NOMBRE de la variable de .env.
+#     # username: glances
+#     # password_env: ZIMABLADE_GLANCES_PASSWORD
+#     # disks: ["/", "/mnt/DATA"]      # solo estos montajes (por defecto, todos los discos reales)
+#     limits:                          # aviso al pasar de estos valores (null = sin aviso)
+#       cpu_percent: 90
+#       memory_percent: 90
+#       disk_percent: 90
+#       temperature_c: 80
+#       samples: 3                     # lecturas seguidas por encima para CPU, RAM y temperatura

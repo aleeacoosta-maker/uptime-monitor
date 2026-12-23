@@ -1,0 +1,6 @@
+# LF everywhere, so the plugin's .zip has the same bytes on every system
+* text=auto eol=lf
+
+# cmd.exe misreads labels in batch files with LF-only line endings
+*.cmd text eol=crlf
+*.bat text eol=crlf
