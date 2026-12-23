@@ -6,6 +6,8 @@ configuration · 130 interrupted.
 
 import argparse
 import asyncio
+import io
+import sys
 from collections.abc import Sequence
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -95,7 +97,18 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _tolerate_legacy_encodings() -> None:
+    """Print ``?`` instead of crashing when the output encoding lacks a symbol.
+
+    On Windows, output redirected to a file or a pipe uses the ANSI code page (cp1252),
+    which has no ``✓``, ``✗`` or ``●``.
+    """
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        sys.stdout.reconfigure(errors="replace")
+
+
 def main(argv: Sequence[str] | None = None) -> int:
+    _tolerate_legacy_encodings()
     parser = build_parser()
     args = parser.parse_args(argv)
     console = Console()
