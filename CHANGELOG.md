@@ -3,6 +3,13 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/). The monitor and the PhoneBox plugin share the version.
 
+## [Unreleased]
+
+### Fixed
+
+- On Windows, `validate-config`, `status` and `check-once` no longer crash when their output is
+  redirected to a file or a pipe.
+
 ## [0.3.0] - 2026-12-23
 
 First public release.

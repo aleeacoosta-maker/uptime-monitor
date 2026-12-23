@@ -1,5 +1,7 @@
 """CLI sub-commands, exit codes and output."""
 
+import io
+import sys
 from datetime import timedelta
 from pathlib import Path
 
@@ -44,6 +46,20 @@ def test_validate_config_with_example(capsys: pytest.CaptureFixture[str]) -> Non
     assert "Configuración válida" in out
     assert "3 servicio(s)" in out
     assert "ninguna" in out  # no notification channel configured
+
+
+def test_output_redirected_to_a_legacy_encoding(
+    config_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Windows uses cp1252 for redirected output, which cannot encode the check mark."""
+    raw = io.BytesIO()
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(raw, encoding="cp1252"))
+
+    code = main(["-c", str(config_path), "validate-config"])
+
+    sys.stdout.flush()
+    assert code == EXIT_OK
+    assert "Configuración válida" in raw.getvalue().decode("cp1252")
 
 
 def test_invalid_config_exits_with_code_2(
